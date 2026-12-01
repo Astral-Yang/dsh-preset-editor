@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 修复侧边栏「预设管理」图标与文字的间距比其他项少 4px：图标容器原先写死 `16×16`，而 DSH 侧边栏会按主题给图标 `2px` 左右外边距（实际占位 20px），导致标签提前。改为容器随内容自适应，展开与折叠态都与原生项对齐。
+
 ## 0.3.1 — 2026-11-24
 
 - 修复保存、重置、孤儿修复或恢复原生 preset 时，重写 `cordis.patch.yml` 托管块会误删其他插件配置行的问题。DSH config editor 会把新配置追加在 `# <<< dsh-preset-editor managed presets` 之前，旧实现只重建 `@deepseek-ai/dsh-agent-preset` 行，导致 `dsh-image-gen` 的模型与 API 地址在每次保存后丢失。
