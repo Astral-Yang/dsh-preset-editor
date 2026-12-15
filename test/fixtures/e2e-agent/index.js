@@ -13,6 +13,12 @@ async function waitFor(getter, timeoutMs = 8000, intervalMs = 100) {
   return undefined
 }
 
+function visibleToolNames(ctx, agent) {
+  const tools = ctx.tools
+  const list = typeof tools?.getAll === 'function' ? tools.getAll(agent) : tools.definitions(agent)
+  return list.map((tool) => tool.name).sort()
+}
+
 function outcome(result) {
   return {
     isError: result?.isError === true,
@@ -72,7 +78,7 @@ export function apply(ctx, rawConfig) {
       await api.clearOverlay(nativePreset)
       api.refreshAll()
       await new Promise((resolve) => setTimeout(resolve, 300))
-      result.visibleDefault = ctx.tools.definitions(agent).map((tool) => tool.name).sort()
+      result.visibleDefault = visibleToolNames(ctx, agent)
       const assembly = await ctx.systemPrompt.assemble({ scope: agent, agent })
       result.promptDefault = assembly.sections.map((section) => section.text).join('\n\n').slice(0, 1600)
       result.promptDefaultSections = assembly.sections.map((section) => section.name)
@@ -97,14 +103,14 @@ export function apply(ctx, rawConfig) {
       })
       api.refreshAll()
       await new Promise((resolve) => setTimeout(resolve, 300))
-      result.visibleFiltered = ctx.tools.definitions(agent).map((tool) => tool.name).sort()
+      result.visibleFiltered = visibleToolNames(ctx, agent)
       result.probeFiltered = await probe()
       result.steps.push('probe-filtered')
 
       await api.clearOverlay(nativePreset)
       api.refreshAll()
       await new Promise((resolve) => setTimeout(resolve, 300))
-      result.visibleRestored = ctx.tools.definitions(agent).map((tool) => tool.name).sort()
+      result.visibleRestored = visibleToolNames(ctx, agent)
       result.probeRestored = await probe()
       result.steps.push('probe-restored')
 

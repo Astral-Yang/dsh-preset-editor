@@ -40,6 +40,38 @@ test('toolNamesForAgent reads the exact Agent scope and drops run_code', () => {
   assert.deepEqual([...toolNamesForAgent({ tools: { definitions() { throw new Error('no') } } }, agent)], [])
 })
 
+test('DSH 0.3 tool listing uses tools.getAll and drops run_code', () => {
+  const agent = { id: 'a' }
+  const ctx = { tools: { getAll(scope) { assert.equal(scope, agent); return [{ name: 'read' }, { name: 'run_code' }] } } }
+  assert.deepEqual([...toolNamesForAgent(ctx, agent)], ['read'])
+  assert.deepEqual([...toolNamesForAgent({ tools: { getAll() { throw new Error('no') } } }, agent)], [])
+})
+
+test('buildToolCatalog reads DSH 0.3 tools.getAll without definitions', async () => {
+  const ctx = {
+    tools: {
+      getAll(scope) {
+        if (scope === undefined) return [{ name: 'read', description: 'Read' }]
+        return [{ name: 'read', description: 'Read' }, { name: 'bash', description: 'Shell' }]
+      },
+    },
+  }
+  const scope = {
+    get(name) {
+      if (name !== 'agentPresets') return undefined
+      return {
+        async list() { return [{ id: 'standard', name: 'Standard' }] },
+        async acquireScope() {
+          return { key: { id: 'preset' }, async [Symbol.asyncDispose]() {} }
+        },
+      }
+    },
+  }
+  const catalog = await buildToolCatalog(ctx, scope, logger)
+  assert.deepEqual(catalog.tools.map((tool) => tool.name).sort(), ['bash', 'read'])
+  assert.deepEqual(catalog.tools.find((tool) => tool.name === 'read').availableIn, ['agent-preset:standard', 'global'])
+})
+
 test('buildToolCatalog merges global and Agent-preset scopes', async () => {
   const ctx = {
     tools: {

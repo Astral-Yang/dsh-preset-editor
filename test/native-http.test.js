@@ -17,6 +17,7 @@ function harness() {
     async listBackups() { return [] },
     async restoreBackup(name) { calls.push(['restore', name]); return { restored: name, kind: 'patch', application: 'applied', generation: 4 } },
     async list() { return { presets: [{ id: 'standard', name: 'standard' }], defaultId: 'standard', warnings: [] } },
+    async addMissingRows(input) { calls.push(['addMissingRows', input]); return { reference: { id: 'standard', name: 'standard', rowCount: 1 }, added: [{ id: 'tool-x', name: '@example/tool-x' }], plugins: [...(input.plugins || []), { id: 'tool-x', name: '@example/tool-x' }] } },
     async read(id) { if (id === 'missing') throw new Error('missing'); return { id, name: id, plugins: [], mode: 'builtin', builtIn: true } },
     overlay() { return null },
     async save(input, generation) { calls.push(['save', input, generation]); return { preset: { id: input.id }, application: 'applied', generation: 3 } },
@@ -52,12 +53,22 @@ function harness() {
 
 test('native routes combine methods on one path and list state', async () => {
   const h = harness()
-  assert.equal(h.routes.length, 6)
+  assert.equal(h.routes.length, 7)
   const state = await h.call('GET', NATIVE_ROUTES.native + '?catalog=1', { write: false })
   assert.equal(state.status, 200)
   assert.equal(state.body.presets[0].id, 'standard')
   assert.deepEqual(state.body.catalog.tools, [])
   assert.deepEqual(state.body.catalog.promptSections, [])
+})
+
+test('native add-missing route adds one selected row without writing the preset', async () => {
+  const h = harness()
+  const result = await h.call('POST', NATIVE_ROUTES.addMissing, { body: { plugins: [{ id: 'persona', name: '@deepseek-ai/dsh-persona' }], keys: ['row-key'] } })
+  assert.equal(result.status, 200)
+  assert.equal(h.calls[0][0], 'addMissingRows')
+  assert.deepEqual(h.calls[0][1].keys, ['row-key'])
+  assert.equal(result.body.added[0].id, 'tool-x')
+  assert.equal(result.body.plugins.length, 2)
 })
 
 test('native write routes require the action header and dispatch by method', async () => {
