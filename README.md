@@ -409,4 +409,4 @@ examples/             示例
 
 ## 11. 许可证
 
-MIT。
+MITNC-1.0（LicenseRef-MITNC-1.0）。见 [LICENSE](LICENSE)。
